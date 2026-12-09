@@ -1,0 +1,419 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import NetInfo from '@react-native-community/netinfo';
+import { isRTLLang, makeT, type Lang, type TFunction } from '../i18n';
+import { DEFAULT_LOCATION, DEFAULT_MAX_DISTANCE_KM } from '../config';
+import { productById } from '../data/products';
+import { loadJSON, saveJSON, simpleHash } from '../services/storage';
+import { getPrices, type PriceSnapshot } from '../services/prices';
+import { alertsFromSnapshot, dayKey } from '../services/alerts';
+import { getCart } from '../services/cart';
+import { uid } from '../services/format';
+import type {
+  AlertCategory,
+  AppAlert,
+  AppData,
+  FarmLocation,
+  Movement,
+  MovementType,
+  Profile,
+  Settings,
+  StockItem,
+  User,
+  Weighing,
+} from './types';
+
+const STORAGE_KEY = 'data-v1';
+const MAX_ALERTS = 80;
+
+const defaultSettings = (): Settings => ({
+  preferredProducts: [],
+  preferredMarkets: [],
+  favoriteMarkets: [],
+  maxDistanceKm: DEFAULT_MAX_DISTANCE_KM,
+  cartPaired: false,
+  alertPrefs: { prices: true, bigChanges: true, lowStock: true, cart: true, announcements: true, closures: true },
+});
+
+const emptyProfile = (): Profile => ({
+  onboarded: false,
+  settings: defaultSettings(),
+  stock: [],
+  movements: [],
+  weighings: [],
+  alerts: [],
+  pendingSync: 0,
+});
+
+const initialData: AppData = { lang: null, accounts: {}, session: null, profiles: {} };
+
+type AuthError = 'errExists' | 'errLogin' | 'errNoAccount' | null;
+
+interface AppContextValue {
+  ready: boolean;
+  lang: Lang;
+  hasChosenLang: boolean;
+  t: TFunction;
+  isRTL: boolean;
+  setLang: (l: Lang) => void;
+
+  online: boolean;
+  user: User | null;
+  profile: Profile;
+  settings: Settings;
+  location: FarmLocation;
+
+  register: (name: string, phone: string, password: string) => AuthError;
+  login: (phone: string, password: string) => AuthError;
+  accountExists: (phone: string) => boolean;
+  resetPassword: (phone: string, password: string) => AuthError;
+  logout: () => void;
+  updateUser: (patch: Partial<Pick<User, 'name' | 'photoUri'>>) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  completeOnboarding: () => void;
+  toggleFavorite: (marketId: string) => void;
+  setAlertPref: (cat: AlertCategory, on: boolean) => void;
+
+  prices: PriceSnapshot | null;
+  pricesFromCache: boolean;
+  refreshing: boolean;
+  refreshPrices: () => Promise<void>;
+
+  stockOf: (productId: string) => StockItem | undefined;
+  addStock: (productId: string, qty: number, type?: Extract<MovementType, 'add' | 'weigh'>) => void;
+  recordSale: (productId: string, qty: number, unitPrice?: number) => boolean;
+  setQuantity: (productId: string, qty: number) => void;
+  setThreshold: (productId: string, threshold: number) => void;
+  removeStockItem: (productId: string) => void;
+  saveWeighing: (productId: string, weight: number, addToStock: boolean) => Weighing;
+
+  alerts: AppAlert[];
+  unreadCount: number;
+  markRead: (id: string) => void;
+  markAllRead: () => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [data, setData] = useState<AppData>(initialData);
+  const [ready, setReady] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [prices, setPrices] = useState<PriceSnapshot | null>(null);
+  const [pricesFromCache, setPricesFromCache] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+
+  // ---- Load & persist ----
+  useEffect(() => {
+    loadJSON<AppData>(STORAGE_KEY).then((saved) => {
+      if (saved) setData({ ...initialData, ...saved });
+      setReady(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const h = setTimeout(() => saveJSON(STORAGE_KEY, data), 250);
+    return () => clearTimeout(h);
+  }, [data, ready]);
+
+  // ---- Connectivity ----
+  useEffect(() => {
+    return NetInfo.addEventListener((s) => {
+      setOnline(!!s.isConnected && s.isInternetReachable !== false);
+    });
+  }, []);
+
+  const lang: Lang = data.lang ?? 'ar';
+  const t = useMemo(() => makeT(lang), [lang]);
+  const user = data.session ? data.accounts[data.session] ?? null : null;
+  const profile = (data.session && data.profiles[data.session]) || emptyProfile();
+  const settings = profile.settings;
+  const location = settings.location ?? DEFAULT_LOCATION;
+
+  const updateProfile = useCallback((fn: (p: Profile) => Profile) => {
+    setData((d) => {
+      if (!d.session) return d;
+      const current = d.profiles[d.session] ?? emptyProfile();
+      return { ...d, profiles: { ...d.profiles, [d.session]: fn(current) } };
+    });
+  }, []);
+
+  const pushAlerts = useCallback(
+    (incoming: AppAlert[]) => {
+      if (!incoming.length) return;
+      updateProfile((p) => {
+        const ids = new Set(p.alerts.map((a) => a.id));
+        const fresh = incoming.filter((a) => !ids.has(a.id));
+        if (!fresh.length) return p;
+        return { ...p, alerts: [...fresh, ...p.alerts].slice(0, MAX_ALERTS) };
+      });
+    },
+    [updateProfile],
+  );
+
+  // ---- Prices ----
+  const refreshPrices = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await getPrices(online);
+      setPrices(res.snapshot);
+      setPricesFromCache(res.fromCache);
+      const d = dataRef.current;
+      const prof = d.session ? d.profiles[d.session] : undefined;
+      if (res.snapshot && !res.fromCache && prof?.onboarded) {
+        pushAlerts(alertsFromSnapshot(res.snapshot, prof.settings, prof.settings.location ?? DEFAULT_LOCATION));
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }, [online, pushAlerts]);
+
+  useEffect(() => {
+    if (ready && data.session && profile.onboarded) refreshPrices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, data.session, profile.onboarded, online]);
+
+  // ---- Offline sync queue (stock changes made offline) ----
+  useEffect(() => {
+    if (online && profile.pendingSync > 0) {
+      // Replace with a real POST to your API (see README). Demo: mark as synced.
+      const h = setTimeout(() => updateProfile((p) => ({ ...p, pendingSync: 0 })), 1200);
+      return () => clearTimeout(h);
+    }
+  }, [online, profile.pendingSync, updateProfile]);
+
+  // ---- Weighing-cart problems -> alerts ----
+  useEffect(() => {
+    const cart = getCart();
+    return cart.onStatus((s) => {
+      const now = new Date().toISOString();
+      if (s === 'error' && cart.errorReason !== 'permission') {
+        pushAlerts([
+          {
+            id: `cart-fail-${Date.now()}`,
+            category: 'cart',
+            important: true,
+            createdAt: now,
+            read: false,
+            payload: { kind: 'cartFail', reason: cart.errorReason ?? undefined },
+          },
+        ]);
+      }
+      if (s === 'connected' && cart.battery !== null && cart.battery < 20) {
+        pushAlerts([
+          { id: `cart-batt-${dayKey()}`, category: 'cart', important: true, createdAt: now, read: false, payload: { kind: 'cartBattery', n: cart.battery } },
+        ]);
+      }
+    });
+  }, [pushAlerts]);
+
+  // ---- Auth (local demo accounts; replace with your backend) ----
+  const register = useCallback((name: string, phone: string, password: string): AuthError => {
+    if (dataRef.current.accounts[phone]) return 'errExists';
+    const newUser: User = { name: name.trim(), phone, passwordHash: simpleHash(password) };
+    setData((d) => ({
+      ...d,
+      accounts: { ...d.accounts, [phone]: newUser },
+      profiles: { ...d.profiles, [phone]: emptyProfile() },
+      session: phone,
+    }));
+    return null;
+  }, []);
+
+  const login = useCallback((phone: string, password: string): AuthError => {
+    const acc = dataRef.current.accounts[phone];
+    if (!acc || acc.passwordHash !== simpleHash(password)) return 'errLogin';
+    setData((d) => ({ ...d, session: phone, profiles: { ...d.profiles, [phone]: d.profiles[phone] ?? emptyProfile() } }));
+    return null;
+  }, []);
+
+  const accountExists = useCallback((phone: string) => !!dataRef.current.accounts[phone], []);
+
+  const resetPassword = useCallback((phone: string, password: string): AuthError => {
+    const acc = dataRef.current.accounts[phone];
+    if (!acc) return 'errNoAccount';
+    setData((d) => ({ ...d, accounts: { ...d.accounts, [phone]: { ...acc, passwordHash: simpleHash(password) } } }));
+    return null;
+  }, []);
+
+  const logout = useCallback(() => {
+    getCart().disconnect();
+    setData((d) => ({ ...d, session: null }));
+  }, []);
+
+  const updateUser = useCallback((patch: Partial<Pick<User, 'name' | 'photoUri'>>) => {
+    setData((d) => {
+      if (!d.session || !d.accounts[d.session]) return d;
+      return { ...d, accounts: { ...d.accounts, [d.session]: { ...d.accounts[d.session], ...patch } } };
+    });
+  }, []);
+
+  const updateSettings = useCallback(
+    (patch: Partial<Settings>) => updateProfile((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
+    [updateProfile],
+  );
+
+  const completeOnboarding = useCallback(() => updateProfile((p) => ({ ...p, onboarded: true })), [updateProfile]);
+
+  const toggleFavorite = useCallback(
+    (marketId: string) =>
+      updateProfile((p) => {
+        const fav = p.settings.favoriteMarkets;
+        const next = fav.includes(marketId) ? fav.filter((m) => m !== marketId) : [...fav, marketId];
+        return { ...p, settings: { ...p.settings, favoriteMarkets: next } };
+      }),
+    [updateProfile],
+  );
+
+  const setAlertPref = useCallback(
+    (cat: AlertCategory, on: boolean) =>
+      updateProfile((p) => ({ ...p, settings: { ...p.settings, alertPrefs: { ...p.settings.alertPrefs, [cat]: on } } })),
+    [updateProfile],
+  );
+
+  const setLang = useCallback((l: Lang) => setData((d) => ({ ...d, lang: l })), []);
+
+  // ---- Stock ----
+  const applyMovement = useCallback(
+    (productId: string, delta: number, type: MovementType, unitPrice?: number, absolute?: number) => {
+      updateProfile((p) => {
+        const product = productById(productId);
+        const existing = p.stock.find((s) => s.productId === productId);
+        const before = existing?.qty ?? 0;
+        const after = Math.max(0, Math.round((absolute !== undefined ? absolute : before + delta) * 1000) / 1000);
+        const threshold = existing?.threshold ?? product?.lowStock ?? 0;
+        const stock = existing
+          ? p.stock.map((s) => (s.productId === productId ? { ...s, qty: after } : s))
+          : [...p.stock, { productId, qty: after, threshold }];
+        const movement: Movement = { id: uid(), productId, type, qty: after - before, unitPrice, at: new Date().toISOString() };
+        let alerts = p.alerts;
+        if (after <= threshold && before > threshold) {
+          alerts = [
+            {
+              id: `low-${productId}-${Date.now()}`,
+              category: 'lowStock' as const,
+              important: true,
+              createdAt: movement.at,
+              read: false,
+              payload: { kind: 'lowStock' as const, productId, qty: after },
+            },
+            ...alerts,
+          ].slice(0, MAX_ALERTS);
+        }
+        return {
+          ...p,
+          stock,
+          alerts,
+          movements: [movement, ...p.movements].slice(0, 500),
+          pendingSync: p.pendingSync + 1,
+        };
+      });
+    },
+    [updateProfile],
+  );
+
+  const stockOf = useCallback((productId: string) => profile.stock.find((s) => s.productId === productId), [profile.stock]);
+
+  const addStock = useCallback(
+    (productId: string, qty: number, type: 'add' | 'weigh' = 'add') => applyMovement(productId, qty, type),
+    [applyMovement],
+  );
+
+  const recordSale = useCallback(
+    (productId: string, qty: number, unitPrice?: number) => {
+      const current = stockOf(productId)?.qty ?? 0;
+      if (qty > current + 1e-9) return false;
+      applyMovement(productId, -qty, 'sale', unitPrice);
+      return true;
+    },
+    [applyMovement, stockOf],
+  );
+
+  const setQuantity = useCallback((productId: string, qty: number) => applyMovement(productId, 0, 'adjust', undefined, qty), [applyMovement]);
+
+  const setThreshold = useCallback(
+    (productId: string, threshold: number) =>
+      updateProfile((p) => ({ ...p, stock: p.stock.map((s) => (s.productId === productId ? { ...s, threshold } : s)) })),
+    [updateProfile],
+  );
+
+  const removeStockItem = useCallback(
+    (productId: string) => updateProfile((p) => ({ ...p, stock: p.stock.filter((s) => s.productId !== productId) })),
+    [updateProfile],
+  );
+
+  const saveWeighing = useCallback(
+    (productId: string, weight: number, addToStock: boolean) => {
+      const w: Weighing = { id: uid(), productId, weight, at: new Date().toISOString(), addedToStock: addToStock };
+      updateProfile((p) => ({ ...p, weighings: [w, ...p.weighings].slice(0, 300) }));
+      if (addToStock) applyMovement(productId, weight, 'weigh');
+      return w;
+    },
+    [applyMovement, updateProfile],
+  );
+
+  // ---- Alerts (filtered by the farmer's choices) ----
+  const alerts = useMemo(
+    () => profile.alerts.filter((a) => settings.alertPrefs[a.category] !== false),
+    [profile.alerts, settings.alertPrefs],
+  );
+  const unreadCount = alerts.filter((a) => !a.read).length;
+
+  const markRead = useCallback(
+    (id: string) => updateProfile((p) => ({ ...p, alerts: p.alerts.map((a) => (a.id === id ? { ...a, read: true } : a)) })),
+    [updateProfile],
+  );
+  const markAllRead = useCallback(
+    () => updateProfile((p) => ({ ...p, alerts: p.alerts.map((a) => ({ ...a, read: true })) })),
+    [updateProfile],
+  );
+
+  const value: AppContextValue = {
+    ready,
+    lang,
+    hasChosenLang: data.lang !== null,
+    t,
+    isRTL: isRTLLang(lang),
+    setLang,
+    online,
+    user,
+    profile,
+    settings,
+    location,
+    register,
+    login,
+    accountExists,
+    resetPassword,
+    logout,
+    updateUser,
+    updateSettings,
+    completeOnboarding,
+    toggleFavorite,
+    setAlertPref,
+    prices,
+    pricesFromCache,
+    refreshing,
+    refreshPrices,
+    stockOf,
+    addStock,
+    recordSale,
+    setQuantity,
+    setThreshold,
+    removeStockItem,
+    saveWeighing,
+    alerts,
+    unreadCount,
+    markRead,
+    markAllRead,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside <AppProvider>');
+  return ctx;
+}

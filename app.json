@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Hassada",
+    "slug": "hassada",
+    "scheme": "hassada",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#385B35"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "tn.hassada.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Hassada uses your location to find the markets closest to your farm.",
+        "NSPhotoLibraryUsageDescription": "Hassada uses your photos to set your profile picture.",
+        "NSBluetoothAlwaysUsageDescription": "Hassada uses Bluetooth to connect to your weighing cart."
+      }
+    },
+    "android": {
+      "package": "tn.hassada.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#385B35",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hassada uses your location to find the markets closest to your farm."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Hassada uses your photos to set your profile picture."
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "modes": [],
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Hassada uses Bluetooth to connect to your weighing cart."
+        }
+      ]
+    ]
+  }
+}
