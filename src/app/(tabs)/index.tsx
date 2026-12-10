@@ -13,54 +13,6 @@ import { formatLongDate, formatPricePerUnit, formatWhen } from '../../services/f
 import { roundKm } from '../../services/geo';
 import { colors, font, radius, shadow, spacing } from '../../theme';
 import type { TranslationKey } from '../../i18n';
-import { COMMUNITY_PRICES } from '../../config';
-import { cropKeyOf, productForCrop } from '../../services/community';
-import { Button } from '../../components/ui';
-
-/** Home card in server mode: today's farmers' estimate for one of her products, or an invitation to declare. */
-function CommunityHero() {
-  const { t, lang, community, settings } = useApp();
-  const mine = new Set(settings.preferredProducts.map(cropKeyOf));
-  const ok = (community?.prices ?? []).filter((p) => p.status === 'ok');
-  const pick = ok.find((p) => mine.has(p.crop)) ?? ok[0];
-  const product = pick ? productForCrop({ ...pick, key: pick.crop }) : undefined;
-  return (
-    <View style={styles.hero}>
-      <Row style={{ gap: spacing.sm }}>
-        <Ionicons name="people" size={18} color={colors.primary} />
-        <Txt variant="label" style={{ flex: 1 }} numberOfLines={1}>
-          {t('estimateToday')}
-        </Txt>
-        {pick ? <Txt variant="small">{t('contributionsCount', { n: pick.contributions })}</Txt> : null}
-      </Row>
-      {pick && product && pick.median !== null ? (
-        <Pressable onPress={() => router.push(`/community/${encodeURIComponent(pick.crop)}?unit=${pick.unit}`)} accessibilityRole="button">
-          <Row style={{ marginTop: spacing.md, gap: spacing.md }}>
-            <View style={{ flex: 1 }}>
-              <Txt variant="muted">{product.name[lang]}</Txt>
-              <Txt style={styles.heroPrice}>{pick.median.toFixed(3)}</Txt>
-              <Txt variant="label" color={colors.textMuted}>
-                {t('currency')}/{t(`unit_${pick.unit}` as TranslationKey)} · {t('medianPrice')}
-              </Txt>
-            </View>
-            <ProductIcon product={product} size={60} />
-          </Row>
-          {pick.q1 !== null && pick.q3 !== null ? (
-            <Txt variant="small" style={{ marginTop: spacing.sm }}>
-              {t('rangeQ', { q1: pick.q1.toFixed(3), q3: pick.q3.toFixed(3) })}
-            </Txt>
-          ) : null}
-        </Pressable>
-      ) : (
-        <Txt variant="muted" style={{ marginTop: spacing.md }}>
-          {t('noDataToday')}
-        </Txt>
-      )}
-      <View style={styles.dash} />
-      <Button small title={t('declareTitle')} icon="create-outline" onPress={() => router.push('/declare')} />
-    </View>
-  );
-}
 import { ProductIcon } from '../../components/ProductIcon';
 
 export default function Home() {
@@ -121,8 +73,6 @@ export default function Home() {
           </Row>
         }
       >
-        {COMMUNITY_PRICES ? <CommunityHero /> : (
-          <>
         {/* Best price card (like the weather card in the mockup) */}
         <Pressable
           onPress={() => (product ? router.push(`/product/${product.id}`) : router.push('/prices'))}
@@ -169,8 +119,6 @@ export default function Home() {
             </Txt>
           )}
         </Pressable>
-          </>
-        )}
 
         {/* The four main actions */}
         <View style={[styles.grid, { flexDirection: row }]}>
@@ -226,7 +174,7 @@ export default function Home() {
             </Row>
           ) : null}
         </Card>
-        {!COMMUNITY_PRICES && highlight && highlight.s.gain > 0.0005 && product ? (
+        {highlight && highlight.s.gain > 0.0005 && product ? (
           <Card style={{ marginTop: spacing.md, backgroundColor: colors.primary }}>
             <Row style={{ gap: spacing.md }}>
               <Ionicons name="bulb-outline" size={26} color={colors.sun} />

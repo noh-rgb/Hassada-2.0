@@ -1,6 +1,6 @@
 import { MARKETS, type Market } from '../data/markets';
 import { PRODUCTS, productById } from '../data/products';
-import { API_BASE_URL, USE_DEMO_DATA } from '../config';
+import { API_BASE_URL, COMMUNITY_PRICES, USE_DEMO_DATA } from '../config';
 import { loadJSON, saveJSON } from './storage';
 import { distanceKm, type LatLng } from './geo';
 
@@ -104,7 +104,8 @@ async function fetchRemote(): Promise<PriceSnapshot> {
 export async function getPrices(online: boolean): Promise<PriceResult> {
   if (online) {
     try {
-      const snapshot = USE_DEMO_DATA ? generateDemoSnapshot() : await fetchRemote();
+      // The HASSADA server has no market-price feed for this screen yet: keep the labelled demo prices.
+      const snapshot = USE_DEMO_DATA || COMMUNITY_PRICES ? generateDemoSnapshot() : await fetchRemote();
       await saveJSON(CACHE_KEY, snapshot);
       return { snapshot, fromCache: false };
     } catch {

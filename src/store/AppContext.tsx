@@ -174,16 +174,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRefreshing(true);
     try {
       if (COMMUNITY_PRICES) {
-        // Prices come only from farmers' declarations: no demo prices are generated.
-        try {
-          const res = await fetchCommunityPrices();
-          setCommunity(res.data);
-          setCommunityFromCache(res.fromCache);
-        } catch {
-          setCommunityFromCache(true);
-        }
-        setPrices(null);
-        return;
+        // Farmers' declared prices, kept for the declaration screens; the Prices tab keeps its market view.
+        fetchCommunityPrices()
+          .then((res) => {
+            setCommunity(res.data);
+            setCommunityFromCache(res.fromCache);
+          })
+          .catch(() => setCommunityFromCache(true));
       }
       const res = await getPrices(online);
       setPrices(res.snapshot);
