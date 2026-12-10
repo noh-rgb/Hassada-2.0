@@ -13,6 +13,7 @@ import { formatPricePerUnit, formatWhen } from '../../services/format';
 import { roundKm } from '../../services/geo';
 import { USE_DEMO_DATA } from '../../config';
 import { colors, font, radius, spacing } from '../../theme';
+import { ProductIcon } from '../../components/ProductIcon';
 
 type Mode = 'product' | 'market';
 
@@ -64,7 +65,7 @@ export default function Prices() {
         <>
           <HScroll style={{ marginTop: spacing.lg }}>
             {orderedProducts.map((p) => (
-              <Chip key={p.id} label={p.name[lang]} icon={p.emoji} selected={p.id === productId} onPress={() => setProductId(p.id)} />
+              <Chip key={p.id} label={p.name[lang]} icon={<ProductIcon product={p} size={18} />} selected={p.id === productId} onPress={() => setProductId(p.id)} />
             ))}
           </HScroll>
 
@@ -74,7 +75,7 @@ export default function Prices() {
                 <Txt variant="label" color="rgba(255,255,255,0.85)">
                   {t('bestMarket')}
                 </Txt>
-                <Text style={{ fontSize: 40 }}>{product.emoji}</Text>
+                <ProductIcon product={product} size={40} />
               </Row>
               <Txt variant="title" color="#fff" style={{ fontSize: 34, fontWeight: '800' }}>
                 {formatPricePerUnit(suggestion.best.price, product.unit, t)}

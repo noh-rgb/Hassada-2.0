@@ -11,6 +11,7 @@ import { productById, type Product } from '../../data/products';
 import { bestMarketFor } from '../../services/prices';
 import { formatQty, trimNumber } from '../../services/format';
 import { colors, font, radius, shadow, spacing } from '../../theme';
+import { ProductIcon } from '../../components/ProductIcon';
 
 type Sheet = { mode: 'add' | 'sale'; product: Product } | null;
 
@@ -76,7 +77,7 @@ export default function Stock() {
                 <Pressable key={item.productId} onPress={() => router.push(`/stock/${p.id}`)} style={[styles.item, low && { borderColor: colors.warning }]} accessibilityRole="button">
                   <Row style={{ gap: spacing.md }}>
                     <View style={styles.emoji}>
-                      <Text style={{ fontSize: 30 }}>{p.emoji}</Text>
+                      <ProductIcon product={p} size={30} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Row style={{ gap: spacing.sm }}>

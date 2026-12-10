@@ -1,5 +1,6 @@
 import type { Lang } from '../i18n';
 import type { CartErrorReason } from '../services/cart';
+import type { Product } from '../data/products';
 
 export type AlertCategory = 'prices' | 'bigChanges' | 'lowStock' | 'cart' | 'announcements' | 'closures';
 
@@ -45,6 +46,8 @@ export interface Settings {
   /** Bluetooth id + name of the farmer's cart, to reconnect without scanning. */
   cartDeviceId?: string;
   cartName?: string;
+  /** Products the farmer added with "+ Other". */
+  customProducts?: Product[];
   alertPrefs: Record<AlertCategory, boolean>;
 }
 

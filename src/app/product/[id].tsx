@@ -10,6 +10,7 @@ import { productById } from '../../data/products';
 import { changePct, quotesForProduct } from '../../services/prices';
 import { formatPricePerUnit, formatWhen } from '../../services/format';
 import { colors, spacing } from '../../theme';
+import { productEmojiText } from '../../components/ProductIcon';
 
 export default function ProductPrices() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -33,7 +34,7 @@ export default function ProductPrices() {
   return (
     <Screen
       back
-      title={`${product.emoji}  ${product.name[lang]}`}
+      title={`${productEmojiText(product)}  ${product.name[lang]}`.trim()}
       headerContent={
         selected ? (
           <View style={{ alignItems: 'center', marginTop: spacing.md }}>

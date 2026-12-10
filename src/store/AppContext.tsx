@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import NetInfo from '@react-native-community/netinfo';
 import { isRTLLang, makeT, type Lang, type TFunction } from '../i18n';
 import { DEFAULT_LOCATION, DEFAULT_MAX_DISTANCE_KM } from '../config';
-import { productById } from '../data/products';
+import { allProducts, makeCustomProduct, productById, setCustomProducts, type Product, type Unit } from '../data/products';
 import { loadJSON, saveJSON, simpleHash } from '../services/storage';
 import { getPrices, type PriceSnapshot } from '../services/prices';
 import { alertsFromSnapshot, dayKey } from '../services/alerts';
@@ -71,6 +71,8 @@ interface AppContextValue {
   updateSettings: (patch: Partial<Settings>) => void;
   completeOnboarding: () => void;
   toggleFavorite: (marketId: string) => void;
+  /** Adds a product of the farmer's own; returns it, or null if one with that name exists. */
+  addCustomProduct: (name: string, unit: Unit, emoji: string) => Product | null;
   setAlertPref: (cat: AlertCategory, on: boolean) => void;
 
   prices: PriceSnapshot | null;
@@ -130,6 +132,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const user = data.session ? data.accounts[data.session] ?? null : null;
   const profile = (data.session && data.profiles[data.session]) || emptyProfile();
   const settings = profile.settings;
+  // Make the farmer's own products known to productById() before any screen renders.
+  setCustomProducts(settings.customProducts);
   const location = settings.location ?? DEFAULT_LOCATION;
 
   const updateProfile = useCallback((fn: (p: Profile) => Profile) => {
@@ -267,6 +271,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [updateProfile],
   );
 
+  const addCustomProduct = useCallback(
+    (name: string, unit: Unit, emoji: string): Product | null => {
+      const key = name.trim().toLowerCase();
+      // Same name as an existing product, in any language?
+      const exists = allProducts().some((p) => [p.name.ar, p.name.fr, p.name.en].some((n) => n.toLowerCase() === key));
+      if (!key || exists) return null;
+      const product = makeCustomProduct(name, unit, emoji);
+      updateProfile((p) => ({
+        ...p,
+        settings: { ...p.settings, customProducts: [...(p.settings.customProducts ?? []), product] },
+      }));
+      setCustomProducts([...(settings.customProducts ?? []), product]);
+      return product;
+    },
+    [settings.customProducts, updateProfile],
+  );
+
   const setAlertPref = useCallback(
     (cat: AlertCategory, on: boolean) =>
       updateProfile((p) => ({ ...p, settings: { ...p.settings, alertPrefs: { ...p.settings.alertPrefs, [cat]: on } } })),
@@ -391,6 +412,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateSettings,
     completeOnboarding,
     toggleFavorite,
+    addCustomProduct,
     setAlertPref,
     prices,
     pricesFromCache,

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen } from '../components/Screen';
 import { Badge, Card, Divider, EmptyState, Row, Txt } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { productById } from '../data/products';
 import { formatQty, formatWhen, trimNumber } from '../services/format';
 import { colors, spacing } from '../theme';
+import { ProductIcon } from '../components/ProductIcon';
 
 export default function WeighHistory() {
   const { t, lang, profile } = useApp();
@@ -32,7 +33,7 @@ export default function WeighHistory() {
               <View key={w.id}>
                 {i > 0 ? <Divider /> : null}
                 <Row style={{ gap: spacing.md, paddingVertical: spacing.md }}>
-                  <Text style={{ fontSize: 28 }}>{p?.emoji}</Text>
+                  <ProductIcon product={p} size={28} />
                   <View style={{ flex: 1 }}>
                     <Txt variant="h3">{p?.name[lang]}</Txt>
                     <Txt variant="small">{formatWhen(w.at, lang, t)}</Txt>

@@ -11,6 +11,8 @@ export interface Product {
   /** Default low-stock warning threshold, in the product's unit. */
   lowStock: number;
   name: Localized;
+  /** True for products the farmer added herself (no market prices). */
+  custom?: boolean;
 }
 
 export const PRODUCTS: Product[] = [
@@ -29,4 +31,28 @@ export const PRODUCTS: Product[] = [
   { id: 'milk', emoji: '🥛', unit: 'L', basePrice: 1.45, lowStock: 10, name: { ar: 'حليب', fr: 'Lait', en: 'Milk' } },
 ];
 
-export const productById = (id: string) => PRODUCTS.find((p) => p.id === id);
+// ---- Products added by the farmer (kept in her settings, registered by AppContext) ----
+let customProducts: Product[] = [];
+export const setCustomProducts = (list: Product[] | undefined) => {
+  customProducts = list ?? [];
+};
+/** Built-in products followed by the farmer's own ones. */
+export const allProducts = (): Product[] => [...PRODUCTS, ...customProducts];
+export const productById = (id: string) => PRODUCTS.find((p) => p.id === id) ?? customProducts.find((p) => p.id === id);
+
+/** Icons offered when adding a product. */
+export const PRODUCT_ICONS = ['🥬', '🥒', '🥕', '🍆', '🌽', '🧄', '🥦', '🫑', '🍓', '🍇', '🍉', '🍑', '🍐', '🍎', '🍈', '🥜', '🫘', '🌿', '🌸', '🍯', '🧺', '🌾'];
+
+/** Build a custom product: the same name is used in every language. */
+export function makeCustomProduct(name: string, unit: Unit, emoji: string): Product {
+  const n = name.trim();
+  return {
+    id: `custom-${Date.now().toString(36)}`,
+    emoji,
+    unit,
+    basePrice: 0,
+    lowStock: unit === 'pcs' ? 10 : 5,
+    name: { ar: n, fr: n, en: n },
+    custom: true,
+  };
+}

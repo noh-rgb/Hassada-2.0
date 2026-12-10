@@ -12,6 +12,7 @@ import { LANGUAGES } from '../i18n';
 import { marketById } from '../data/markets';
 import { productById } from '../data/products';
 import { colors, font, radius, spacing } from '../theme';
+import { productEmojiText } from '../components/ProductIcon';
 
 const DISTANCES = [20, 40, 60, 100, 200];
 
@@ -46,7 +47,7 @@ export default function Profile() {
       },
     ]);
 
-  const productNames = settings.preferredProducts.map((id) => productById(id)).filter(Boolean).map((p) => `${p!.emoji} ${p!.name[lang]}`);
+  const productNames = settings.preferredProducts.map((id) => productById(id)).filter(Boolean).map((p) => `${productEmojiText(p)} ${p!.name[lang]}`.trim());
   const marketNames = settings.preferredMarkets.map((id) => marketById(id)?.name[lang]).filter(Boolean) as string[];
 
   return (

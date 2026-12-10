@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen } from '../../components/Screen';
 import { Badge, Button, Card, Divider, EmptyState, IconCircle, Row, SectionTitle, Txt, type IconName } from '../../components/ui';
@@ -10,6 +10,7 @@ import { bestMarketFor } from '../../services/prices';
 import { formatPrice, formatQty, formatWhen, trimNumber } from '../../services/format';
 import { colors, spacing } from '../../theme';
 import type { MovementType } from '../../store/types';
+import { ProductIcon } from '../../components/ProductIcon';
 
 type Mode = 'add' | 'sale' | 'adjust' | 'threshold';
 
@@ -57,7 +58,9 @@ export default function StockItemScreen() {
         title={product.name[lang]}
         headerContent={
           <View style={{ alignItems: 'center', marginTop: spacing.sm }}>
-            <Text style={{ fontSize: 56 }}>{product.emoji}</Text>
+            <View style={{ width: 76, height: 76, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+              <ProductIcon product={product} size={48} />
+            </View>
             <Txt variant="title" color="#fff" center style={{ fontSize: 40, fontWeight: '800' }}>
               {formatQty(qty, product.unit, t)}
             </Txt>

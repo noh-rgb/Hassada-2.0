@@ -5,7 +5,7 @@ import { Screen } from '../../components/Screen';
 import { IconCircle, Row, SectionTitle, Txt, useDir } from '../../components/ui';
 import { ProductGrid, QuantityModal } from '../../components/domain';
 import { useApp } from '../../store/AppContext';
-import { PRODUCTS, productById } from '../../data/products';
+import { allProducts, productById } from '../../data/products';
 import { colors, radius, shadow, spacing } from '../../theme';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -17,7 +17,7 @@ export default function AddStock() {
   const product = selected ? productById(selected) : undefined;
 
   // Farmer's own products first.
-  const ordered = [...PRODUCTS].sort(
+  const ordered = allProducts().sort(
     (a, b) => Number(settings.preferredProducts.includes(b.id)) - Number(settings.preferredProducts.includes(a.id)),
   );
 
@@ -25,7 +25,7 @@ export default function AddStock() {
     <View style={{ flex: 1 }}>
       <Screen back title={t('addProduct')}>
         <SectionTitle>{t('chooseProduct')}</SectionTitle>
-        <ProductGrid multi={false} products={ordered} selected={selected ? [selected] : []} onToggle={(id) => setSelected(id)} />
+        <ProductGrid multi={false} products={ordered} selected={selected ? [selected] : []} onToggle={(id) => setSelected(id)} onAdd={(p) => setSelected(p.id)} />
 
         {product ? (
           <>

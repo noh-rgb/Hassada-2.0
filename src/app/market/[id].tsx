@@ -13,6 +13,7 @@ import { formatWhen, weekdayName } from '../../services/format';
 import { distanceKm, roundKm } from '../../services/geo';
 import { colors, radius, spacing } from '../../theme';
 import type { TranslationKey } from '../../i18n';
+import { ProductIcon } from '../../components/ProductIcon';
 
 export default function MarketDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -104,7 +105,7 @@ export default function MarketDetail() {
               {i > 0 ? <Divider /> : null}
               <Pressable onPress={() => router.push(`/product/${p.id}`)} style={{ paddingVertical: spacing.md }} accessibilityRole="button">
                 <Row style={{ gap: spacing.md }}>
-                  <Text style={{ fontSize: 30 }}>{p.emoji}</Text>
+                  <ProductIcon product={p} size={30} />
                   <View style={{ flex: 1 }}>
                     <Txt variant="h3">
                       {p.name[lang]} {preferred ? '•' : ''}

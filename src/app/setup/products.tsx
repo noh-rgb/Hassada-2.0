@@ -35,9 +35,9 @@ export default function SetupProducts() {
         </>
       }
     >
-      <ProductGrid selected={selected} onToggle={toggle} />
+      <ProductGrid selected={selected} onToggle={toggle} onAdd={(p) => setSelected((s) => [...s, p.id])} />
       <Txt variant="small" center style={{ marginTop: spacing.lg }}>
-        {selected.length} / 13
+        {selected.length}
       </Txt>
     </AuthShell>
   );

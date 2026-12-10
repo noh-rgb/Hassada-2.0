@@ -3,9 +3,10 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../store/AppContext';
 import { colors, font, radius, spacing, TOUCH } from '../theme';
-import { PRODUCTS, type Product } from '../data/products';
+import { PRODUCT_ICONS, allProducts, type Product, type Unit } from '../data/products';
+import { ProductIcon } from './ProductIcon';
 import { parseNumber, trimNumber, unitLabel } from '../services/format';
-import { Button, Row, Txt, useDir } from './ui';
+import { Button, Field, Row, Segmented, Txt, useDir } from './ui';
 
 // ---------- Brand ----------
 
@@ -83,20 +84,25 @@ export function MiniChart({ values, height = 120, highlightLast = true }: { valu
 export function ProductGrid({
   selected,
   onToggle,
-  products = PRODUCTS,
+  products,
   multi = true,
   disabledIds = [],
+  onAdd,
 }: {
   selected: string[];
   onToggle: (id: string) => void;
   products?: Product[];
   multi?: boolean;
   disabledIds?: string[];
+  /** Shows a "+ Other" tile; called with the new product after the farmer adds one. */
+  onAdd?: (product: Product) => void;
 }) {
-  const { lang, isRTL } = useApp();
+  const { lang, isRTL, t } = useApp();
+  const [adding, setAdding] = useState(false);
+  const list = products ?? allProducts();
   return (
     <View style={[styles.grid, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      {products.map((p) => {
+      {list.map((p) => {
         const on = selected.includes(p.id);
         const disabled = disabledIds.includes(p.id);
         return (
@@ -114,7 +120,7 @@ export function ProductGrid({
               pressed && { opacity: 0.8 },
             ]}
           >
-            <Text style={{ fontSize: 34 }}>{p.emoji}</Text>
+            <ProductIcon product={p} size={34} />
             <Text style={styles.tileText} numberOfLines={2}>
               {p.name[lang]}
             </Text>
@@ -126,7 +132,118 @@ export function ProductGrid({
           </Pressable>
         );
       })}
+      {onAdd ? (
+        <Pressable
+          onPress={() => setAdding(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('newProductTitle')}
+          style={({ pressed }) => [styles.tile, styles.addTile, pressed && { opacity: 0.8 }]}
+        >
+          <View style={styles.addCircle}>
+            <Ionicons name="add" size={30} color="#fff" />
+          </View>
+          <Text style={[styles.tileText, { color: colors.primary }]}>{t('otherProduct')}</Text>
+        </Pressable>
+      ) : null}
+      {onAdd ? (
+        <AddProductModal
+          visible={adding}
+          onClose={() => setAdding(false)}
+          onAdded={(p) => {
+            setAdding(false);
+            onAdd(p);
+          }}
+        />
+      ) : null}
     </View>
+  );
+}
+
+// ---------- Add a product of her own ----------
+
+export function AddProductModal({ visible, onClose, onAdded }: { visible: boolean; onClose: () => void; onAdded: (p: Product) => void }) {
+  const { t, addCustomProduct, isRTL } = useApp();
+  const [name, setName] = useState('');
+  const [unit, setUnit] = useState<Unit>('kg');
+  const [emoji, setEmoji] = useState(PRODUCT_ICONS[0]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setName('');
+      setUnit('kg');
+      setEmoji(PRODUCT_ICONS[0]);
+      setError(null);
+    }
+  }, [visible]);
+
+  const save = () => {
+    if (!name.trim()) return setError(t('errRequired'));
+    const p = addCustomProduct(name, unit, emoji);
+    if (!p) return setError(t('productExists'));
+    onAdded(p);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('close')} />
+      <View style={styles.sheet}>
+        <View style={styles.grabber} />
+        <Row style={{ gap: spacing.md, marginBottom: spacing.lg }}>
+          <View style={styles.previewIcon}>
+            <Text style={{ fontSize: 34 }}>{emoji}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt variant="h2">{t('newProductTitle')}</Txt>
+            <Txt variant="muted">{t('newProductText')}</Txt>
+          </View>
+        </Row>
+        <Field
+          label={t('productName')}
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            setError(null);
+          }}
+          placeholder={t('productNameHint')}
+          maxLength={30}
+          autoFocus
+          error={error}
+        />
+        <Txt variant="label" style={{ marginBottom: spacing.xs }}>
+          {t('soldBy')}
+        </Txt>
+        <Segmented<Unit>
+          value={unit}
+          onChange={setUnit}
+          options={[
+            { value: 'kg', label: t('unit_kg') },
+            { value: 'L', label: t('unit_L') },
+            { value: 'pcs', label: t('unit_pcs') },
+          ]}
+        />
+        <Txt variant="label" style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
+          {t('chooseIcon')}
+        </Txt>
+        <View style={[styles.iconGrid, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          {PRODUCT_ICONS.map((e) => (
+            <Pressable
+              key={e}
+              onPress={() => setEmoji(e)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: e === emoji }}
+              style={[styles.iconChoice, e === emoji && { borderColor: colors.primary, backgroundColor: colors.primaryTint }]}
+            >
+              <Text style={{ fontSize: 24 }}>{e}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Row style={{ gap: spacing.md, marginTop: spacing.xl }}>
+          <Button title={t('cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+          <Button title={t('save')} icon="checkmark" onPress={save} style={{ flex: 1.4 }} />
+        </Row>
+      </View>
+    </Modal>
   );
 }
 
@@ -202,7 +319,7 @@ export function QuantityModal({
       <View style={styles.sheet}>
         <View style={styles.grabber} />
         <Row style={{ gap: spacing.md, marginBottom: spacing.lg }}>
-          <Text style={{ fontSize: 36 }}>{product.emoji}</Text>
+          <ProductIcon product={product} size={36} />
           <View style={{ flex: 1 }}>
             <Txt variant="h2">{title}</Txt>
             <Txt variant="muted">{product.name[lang]}</Txt>
@@ -292,6 +409,11 @@ export function useToast() {
 
 const styles = StyleSheet.create({
   grid: { flexWrap: 'wrap', gap: spacing.sm },
+  addTile: { borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.bg },
+  addCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  previewIcon: { width: 60, height: 60, borderRadius: radius.md, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  iconGrid: { flexWrap: 'wrap', gap: spacing.sm },
+  iconChoice: { width: 46, height: 46, borderRadius: radius.sm, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   tile: {
     width: '31.5%',
     aspectRatio: 1,

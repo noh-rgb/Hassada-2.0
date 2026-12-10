@@ -13,6 +13,7 @@ import { formatLongDate, formatPricePerUnit, formatWhen } from '../../services/f
 import { roundKm } from '../../services/geo';
 import { colors, font, radius, shadow, spacing } from '../../theme';
 import type { TranslationKey } from '../../i18n';
+import { ProductIcon } from '../../components/ProductIcon';
 
 export default function Home() {
   const { t, lang, user, prices, settings, location, unreadCount, profile, refreshing, refreshPrices } = useApp();
@@ -96,7 +97,7 @@ export default function Home() {
                   </Txt>
                 </View>
                 <View style={{ alignItems: 'center', gap: spacing.sm }}>
-                  <Text style={{ fontSize: 64 }}>{product.emoji}</Text>
+                  <ProductIcon product={product} size={60} />
                   <PriceChange pct={changePct(highlight.s.best)} />
                 </View>
               </Row>

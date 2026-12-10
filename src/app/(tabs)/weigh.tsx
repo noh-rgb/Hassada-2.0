@@ -8,9 +8,10 @@ import { Button, Card, Chip, Divider, HScroll, Row, SectionTitle, Txt } from '..
 import { useToast } from '../../components/domain';
 import { useApp } from '../../store/AppContext';
 import { useCart } from '../../services/useCart';
-import { PRODUCTS, productById } from '../../data/products';
+import { allProducts, productById } from '../../data/products';
 import { formatQty, formatWhen } from '../../services/format';
 import { colors, font, radius, spacing } from '../../theme';
+import { ProductIcon } from '../../components/ProductIcon';
 
 export default function Weigh() {
   const { t, lang, settings, profile, saveWeighing } = useApp();
@@ -20,7 +21,7 @@ export default function Weigh() {
 
   const kgProducts = useMemo(
     () =>
-      PRODUCTS.filter((p) => p.unit === 'kg').sort(
+      allProducts().filter((p) => p.unit === 'kg').sort(
         (a, b) => Number(settings.preferredProducts.includes(b.id)) - Number(settings.preferredProducts.includes(a.id)),
       ),
     [settings.preferredProducts],
@@ -158,7 +159,7 @@ export default function Weigh() {
         <SectionTitle>{t('selectProduct')}</SectionTitle>
         <HScroll>
           {kgProducts.map((p) => (
-            <Chip key={p.id} label={p.name[lang]} icon={p.emoji} selected={p.id === productId} onPress={() => setProductId(p.id)} />
+            <Chip key={p.id} label={p.name[lang]} icon={<ProductIcon product={p} size={18} />} selected={p.id === productId} onPress={() => setProductId(p.id)} />
           ))}
         </HScroll>
 
@@ -194,7 +195,7 @@ export default function Weigh() {
                 <View key={w.id}>
                   {i > 0 ? <Divider /> : null}
                   <Row style={{ gap: spacing.md, paddingVertical: spacing.md }}>
-                    <Text style={{ fontSize: 26 }}>{p?.emoji}</Text>
+                    <ProductIcon product={p} size={26} />
                     <View style={{ flex: 1 }}>
                       <Txt variant="h3">{p?.name[lang]}</Txt>
                       <Txt variant="small">{formatWhen(w.at, lang, t)}</Txt>

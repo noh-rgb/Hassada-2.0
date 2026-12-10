@@ -234,7 +234,7 @@ export function Field({ label, error, hint, style, ...rest }: TextInputProps & {
   );
 }
 
-export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress?: () => void; icon?: string }) {
+export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress?: () => void; icon?: React.ReactNode }) {
   return (
     <Pressable
       onPress={onPress}
@@ -242,7 +242,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       accessibilityState={{ selected }}
       style={[styles.chip, selected && { backgroundColor: colors.primary, borderColor: colors.primary }]}
     >
-      {icon ? <Text style={{ fontSize: 18 }}>{icon}</Text> : null}
+      {typeof icon === 'string' ? <Text style={{ fontSize: 18 }}>{icon}</Text> : icon ?? null}
       <Text style={[styles.chipText, selected && { color: colors.textOnPrimary }]}>{label}</Text>
     </Pressable>
   );
