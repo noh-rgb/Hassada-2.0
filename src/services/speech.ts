@@ -2,6 +2,7 @@
 // Arabic explanations are written in Tunisian Derja and read by the phone's Arabic voice.
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import type { Lang } from '../i18n';
 
 const VOICE_LANG: Record<Lang, string> = { ar: 'ar', fr: 'fr-FR', en: 'en-US' };
@@ -76,10 +77,85 @@ export function speak(text: string, lang: Lang, fallback?: { text: string; lang:
   }
 
   Speech.stop();
-  Speech.speak(text, { language: VOICE_LANG[lang], rate: 0.9, onDone: done, onStopped: done, onError: done });
+  speakNative(text, lang, fallback, done);
+}
+
+// ---------- Phones (iOS / Android) ----------
+
+// Play even when the iPhone is on silent (otherwise iOS mutes spoken text in apps).
+let audioReady: Promise<void> | null = null;
+const prepareAudio = () =>
+  (audioReady ??= setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined));
+
+// The phone's own voice list: iPhones name their Arabic voice "ar-SA", never just "ar".
+let nativeVoices: Promise<Speech.Voice[]> | null = null;
+async function nativeVoiceFor(lang: Lang) {
+  nativeVoices ??= Speech.getAvailableVoicesAsync().catch(() => []);
+  const prefix = VOICE_LANG[lang].slice(0, 2).toLowerCase();
+  const list = (await nativeVoices).filter((v) => v.language.toLowerCase().replace('_', '-').startsWith(prefix));
+  // Prefer the better-quality voice when the phone has one.
+  return list.find((v) => String(v.quality).toLowerCase().includes('enhanced')) ?? list[0] ?? null;
+}
+
+async function speakNative(text: string, lang: Lang, fallback: { text: string; lang: Lang } | undefined, done: () => void) {
+  await prepareAudio();
+  let say = { text, lang };
+  let voice = await nativeVoiceFor(lang);
+  if (!voice && fallback) {
+    const other = await nativeVoiceFor(fallback.lang);
+    if (other) {
+      say = fallback;
+      voice = other;
+    }
+  }
+  if (current !== text) return; // stopped while preparing
+  Speech.speak(say.text, {
+    language: voice?.language ?? (say.lang === 'ar' ? 'ar-SA' : VOICE_LANG[say.lang]),
+    voice: voice?.identifier,
+    rate: 0.9,
+    onDone: done,
+    onStopped: done,
+    onError: done,
+  });
+}
+
+// ---------- Recorded voice ----------
+
+let player: AudioPlayer | null = null;
+
+function stopRecording() {
+  if (player) {
+    try {
+      player.pause();
+      player.remove();
+    } catch {
+      /* already released */
+    }
+    player = null;
+  }
+}
+
+/** Play a recorded explanation (bundled audio file). `id` identifies it for the playing state. */
+export async function playRecording(id: string, source: number) {
+  stopSpeaking();
+  current = id;
+  notify();
+  await prepareAudio();
+  if (current !== id) return;
+  const p = createAudioPlayer(source);
+  player = p;
+  p.addListener('playbackStatusUpdate', (st) => {
+    if (st.didJustFinish && current === id) {
+      stopRecording();
+      current = null;
+      notify();
+    }
+  });
+  p.play();
 }
 
 export function stopSpeaking() {
+  stopRecording();
   const s = synth();
   if (s) s.cancel();
   else Speech.stop();
