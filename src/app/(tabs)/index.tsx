@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/Screen';
-import { Card, IconCircle, Row, SectionTitle, Txt, useDir, type IconName } from '../../components/ui';
+import { Button, Card, IconCircle, Row, SectionTitle, Txt, useDir, type IconName } from '../../components/ui';
 import { PriceChange } from '../../components/domain';
 import { Avatar } from '../../components/Avatar';
 import { useApp } from '../../store/AppContext';
@@ -13,6 +13,7 @@ import { formatLongDate, formatPricePerUnit, formatWhen } from '../../services/f
 import { roundKm } from '../../services/geo';
 import { colors, font, radius, shadow, spacing } from '../../theme';
 import type { TranslationKey } from '../../i18n';
+import { COMMUNITY_PRICES } from '../../config';
 import { ProductIcon } from '../../components/ProductIcon';
 
 export default function Home() {
@@ -147,6 +148,17 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
+
+        {/* Participatory prices: declare today's selling price (only with the HASSADA server) */}
+        {COMMUNITY_PRICES ? (
+          <Button
+            title={t('declareTitle')}
+            icon="create-outline"
+            variant="secondary"
+            onPress={() => router.push('/declare')}
+            style={{ marginTop: spacing.md }}
+          />
+        ) : null}
 
         {/* Today's summary */}
         <SectionTitle>{t('todaySummary')}</SectionTitle>
