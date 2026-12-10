@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { isSpeaking, onSpeakingChange, speak, stopSpeaking } from '../services/speech';
 import { IconButton } from './ui';
-import type { TranslationKey } from '../i18n';
+import { makeT, type TranslationKey } from '../i18n';
 
 /** 🔊 button that explains the current screen aloud (tap again to stop). */
 export function SpeakButton({ explain, light = true }: { explain: TranslationKey; light?: boolean }) {
@@ -21,7 +21,12 @@ export function SpeakButton({ explain, light = true }: { explain: TranslationKey
       icon={playing ? 'stop-circle' : 'volume-high'}
       light={light}
       label={playing ? t('stopListening') : t('listen')}
-      onPress={() => (playing ? stopSpeaking() : speak(text, lang))}
+      onPress={() =>
+        playing
+          ? stopSpeaking()
+          : // Without an Arabic voice on the device, the French explanation is read instead of nothing.
+            speak(text, lang, lang === 'ar' ? { text: makeT('fr')(explain), lang: 'fr' } : undefined)
+      }
     />
   );
 }
