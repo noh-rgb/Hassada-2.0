@@ -15,6 +15,7 @@ import { colors, font, radius, shadow, spacing } from '../../theme';
 import type { TranslationKey } from '../../i18n';
 import { COMMUNITY_PRICES } from '../../config';
 import { ProductIcon } from '../../components/ProductIcon';
+import { SpeakButton } from '../../components/SpeakButton';
 
 export default function Home() {
   const { t, lang, user, prices, settings, location, unreadCount, profile, refreshing, refreshPrices } = useApp();
@@ -68,6 +69,7 @@ export default function Home() {
                 {formatLongDate(new Date(), lang)}
               </Txt>
             </View>
+            <SpeakButton explain="explain_home" />
             <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={t('profileTitle')}>
               <Avatar name={user?.name} uri={user?.photoUri} size={52} />
             </Pressable>

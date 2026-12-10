@@ -54,6 +54,7 @@ export default function Profile() {
     <Screen
       back
       title={t('profileTitle')}
+      explain="explain_profile"
       headerContent={
         <View style={{ alignItems: 'center', marginTop: spacing.sm }}>
           <Pressable onPress={pickPhoto} accessibilityRole="button" accessibilityLabel={t('changePhoto')}>

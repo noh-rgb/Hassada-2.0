@@ -68,6 +68,7 @@ export default function Weigh() {
     <View style={{ flex: 1 }}>
       <Screen
         title={t('weighTitle')}
+        explain="explain_weigh"
         right={<ProfileButton />}
         footer={<Button title={t('saveWeight')} icon="save" onPress={save} disabled={!!blocker} />}
       >

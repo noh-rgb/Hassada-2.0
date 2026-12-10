@@ -37,6 +37,7 @@ export default function Stock() {
     <View style={{ flex: 1 }}>
       <Screen
         title={t('stockTitle')}
+        explain="explain_stock"
         right={<ProfileButton />}
         overlap={40}
         headerContent={<View style={{ height: spacing.sm }} />}

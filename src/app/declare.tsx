@@ -95,6 +95,7 @@ export default function Declare() {
       <Screen
         back
         title={t('declareTitle')}
+        explain="explain_declare"
         headerContent={
           <Txt center color="rgba(255,255,255,0.88)" style={{ marginTop: spacing.sm }}>
             {t('declareText')}

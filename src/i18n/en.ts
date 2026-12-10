@@ -222,6 +222,17 @@ const en = {
   serverNeeded: 'Participatory prices need the HASSADA server.',
   q1Label: 'Q1',
   q3Label: 'Q3',
+
+  // Spoken explanations (🔊)
+  listen: 'Listen to the explanation',
+  stopListening: 'Stop',
+  explain_home: 'Welcome to Hassada. This page has four big buttons. Nearby prices: today\'s prices in the markets near you. My stock: how much of each product you have. Weigh now: weigh your harvest with the cart. Alerts: important news. The card at the top shows the best price of the day. Tap the picture you want.',
+  explain_prices: 'Here are today\'s prices in the markets near you. Choose a product at the top. The green card shows the market that pays the most. An arrow going up means the price went up since yesterday; an arrow going down means it went down. Tap a market to see all its prices.',
+  explain_stock: 'Here is your stock: each product and how much you have. Tap Add quantity when you add some, and Record a sale when you sell. When a product is running out, it turns yellow. Use the big button at the bottom to add a new product.',
+  explain_weigh: 'Here you weigh your harvest. First connect the cart with the Connect button. Put the product on the cart and wait until it says Stable. Choose the product, then tap Save weight. The weight is added to your stock.',
+  explain_alerts: 'Here are your important alerts: prices that changed a lot, products running out, and problems with the weighing cart. Tap an alert to see more. The button at the top lets you choose which alerts you receive.',
+  explain_declare: 'Here you say at what price you sold today. Choose the product, write the price, then tap Save my price. You can give one price per product per day. Your price helps other farmers know the real market price.',
+  explain_profile: 'Here is your profile: your photo, your name, your farm location, your language, your products and your markets. You can also connect the weighing cart and choose your alerts.',
   howToAdd: 'How do you want to add it?',
   typeQuantity: 'Type the quantity',
   earned: 'Earned',

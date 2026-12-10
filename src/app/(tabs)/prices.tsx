@@ -50,7 +50,7 @@ export default function Prices() {
   const today = new Date().getDay();
 
   return (
-    <Screen title={t('pricesTitle')} right={<ProfileButton />} refreshing={refreshing} onRefresh={refreshPrices}>
+    <Screen title={t('pricesTitle')} explain="explain_prices" right={<ProfileButton />} refreshing={refreshing} onRefresh={refreshPrices}>
       <Spacer h={spacing.lg} />
       <Segmented<Mode>
         value={mode}

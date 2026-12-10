@@ -35,6 +35,7 @@ export default function Alerts() {
     <Screen
       back
       title={t('alertsTitle')}
+      explain="explain_alerts"
       right={<IconButton icon="options-outline" light label={t('alertSettings')} onPress={() => router.push('/alert-settings')} />}
     >
       <Spacer h={spacing.lg} />

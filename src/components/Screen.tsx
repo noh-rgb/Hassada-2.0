@@ -8,6 +8,8 @@ import { useApp } from '../store/AppContext';
 import { colors, radius, spacing } from '../theme';
 import { formatWhen } from '../services/format';
 import { IconButton, Row, Txt, useDir } from './ui';
+import { SpeakButton } from './SpeakButton';
+import type { TranslationKey } from '../i18n';
 
 interface ScreenProps {
   title?: string;
@@ -25,6 +27,8 @@ interface ScreenProps {
   children: React.ReactNode;
   contentStyle?: ViewStyle;
   hideOffline?: boolean;
+  /** Spoken explanation of the screen (🔊 button in the header). */
+  explain?: TranslationKey;
 }
 
 export function OfflineBanner() {
@@ -57,6 +61,7 @@ export function Screen({
   children,
   contentStyle,
   hideOffline,
+  explain,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const { backIcon } = useDir();
@@ -64,7 +69,7 @@ export function Screen({
 
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + spacing.sm, paddingBottom: spacing.xl + overlap }]}>
-      {title || back || right ? (
+      {title || back || right || explain ? (
       <Row style={{ minHeight: 48 }}>
         <View style={{ width: 46 }}>
           {back ? <IconButton icon={backIcon} light label={t('back')} onPress={onBack ?? (() => router.back())} /> : null}
@@ -72,7 +77,10 @@ export function Screen({
         <Txt variant="h2" center color={colors.textOnPrimary} style={{ flex: 1 }} numberOfLines={1}>
           {title ?? ''}
         </Txt>
-        <View style={{ minWidth: 46, alignItems: 'center' }}>{right}</View>
+        <Row style={{ minWidth: 46, gap: spacing.sm, justifyContent: 'center' }}>
+          {explain ? <SpeakButton explain={explain} /> : null}
+          {right}
+        </Row>
       </Row>
       ) : null}
       {headerContent}
