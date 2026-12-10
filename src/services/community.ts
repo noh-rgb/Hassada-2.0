@@ -74,7 +74,7 @@ const CATEGORY_EMOJI: Record<CropCategory, string> = {
 const APP_CATEGORY: Record<string, CropCategory> = {
   tomato: 'vegetables', pepper: 'vegetables', potato: 'vegetables', onion: 'vegetables',
   olives: 'olives', olive_oil: 'olives', dates: 'fruits', orange: 'fruits', lemon: 'fruits',
-  fig: 'fruits', almond: 'fruits', eggs: 'dairy', milk: 'dairy',
+  fig: 'fruits', almond: 'fruits', pistachio: 'fruits', eggs: 'dairy', milk: 'dairy',
 };
 export const appCategory = (p: Product): CropCategory => APP_CATEGORY[p.id] ?? 'other';
 

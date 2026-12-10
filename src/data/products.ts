@@ -26,6 +26,7 @@ export const PRODUCTS: Product[] = [
   { id: 'orange', emoji: '🍊', unit: 'kg', basePrice: 2.2, lowStock: 20, name: { ar: 'برتقال', fr: 'Oranges', en: 'Oranges' } },
   { id: 'lemon', emoji: '🍋', unit: 'kg', basePrice: 3.0, lowStock: 10, name: { ar: 'قارص', fr: 'Citrons', en: 'Lemons' } },
   { id: 'fig', emoji: '🟣', unit: 'kg', basePrice: 6.0, lowStock: 5, name: { ar: 'كرموس', fr: 'Figues', en: 'Figs' } },
+  { id: 'pistachio', emoji: '🥜', unit: 'kg', basePrice: 45.0, lowStock: 3, name: { ar: 'فستق', fr: 'Pistaches', en: 'Pistachios' } },
   { id: 'almond', emoji: '🌰', unit: 'kg', basePrice: 28.0, lowStock: 3, name: { ar: 'لوز', fr: 'Amandes', en: 'Almonds' } },
   { id: 'eggs', emoji: '🥚', unit: 'pcs', basePrice: 0.38, lowStock: 30, name: { ar: 'بيض', fr: 'Œufs', en: 'Eggs' } },
   { id: 'milk', emoji: '🥛', unit: 'L', basePrice: 1.45, lowStock: 10, name: { ar: 'حليب', fr: 'Lait', en: 'Milk' } },

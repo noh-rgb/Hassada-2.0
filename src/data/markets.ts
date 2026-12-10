@@ -89,6 +89,12 @@ export const MARKETS: Market[] = [
     city: { ar: 'قابس', fr: 'Gabès', en: 'Gabès' },
   },
   {
+    id: 'gafsa-pistachio', type: 'wholesale', lat: 34.4250, lng: 8.7842, days: [1, 2, 3, 4, 5, 6], opens: '06:00', closes: '13:00', reportTime: '08:00',
+    products: ['pistachio', 'almond', 'olive_oil', 'dates'],
+    name: { ar: 'سوق الفستق بقفصة', fr: 'Souk de la pistache de Gafsa', en: 'Gafsa Pistachio Souk' },
+    city: { ar: 'قفصة', fr: 'Gafsa', en: 'Gafsa' },
+  },
+  {
     id: 'tozeur', type: 'retail', lat: 33.9197, lng: 8.1335, days: [0, 3], opens: '06:00', closes: '13:00', reportTime: '08:00', products: ['dates', 'tomato', 'pepper', 'onion', 'eggs', 'milk'],
     name: { ar: 'سوق توزر', fr: 'Souk de Tozeur', en: 'Tozeur Market' },
     city: { ar: 'توزر', fr: 'Tozeur', en: 'Tozeur' },

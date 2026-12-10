@@ -6,7 +6,35 @@ import type { Product } from '../data/products';
 /** Products drawn as vector icons because Unicode has no emoji for them. */
 const DRAWN: Record<string, (size: number) => React.ReactElement> = {
   fig: (size) => <FigIcon size={size} />,
+  pistachio: (size) => <PistachioIcon size={size} />,
 };
+
+/** A pistachio: beige half-open shell with the green kernel showing. */
+export function PistachioIcon({ size = 32 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityRole="image">
+      <Defs>
+        <LinearGradient id="pisShell" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#F3E3C3" />
+          <Stop offset="1" stopColor="#C9A97A" />
+        </LinearGradient>
+        <LinearGradient id="pisNut" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#B5D86A" />
+          <Stop offset="0.6" stopColor="#6FA33B" />
+          <Stop offset="1" stopColor="#7A4E7E" />
+        </LinearGradient>
+      </Defs>
+      {/* back half of the shell */}
+      <Path d="M14 40 C10 26 20 10 34 8 C48 7 56 20 52 34 C49 46 38 56 26 55 C19 54 16 48 14 40 Z" fill="url(#pisShell)" />
+      {/* green kernel in the opening */}
+      <Path d="M22 41 C20 30 27 18 37 15 C45 13 50 20 47 30 C44 40 36 47 29 47 C25 47 23 45 22 41 Z" fill="url(#pisNut)" />
+      <Ellipse cx={33} cy={26} rx={3.5} ry={7} fill="#FFFFFF" fillOpacity={0.25} transform="rotate(35 33 26)" />
+      {/* front lip of the shell */}
+      <Path d="M14 40 C18 50 28 57 40 53 C34 54 24 52 19 45 C17 42 15 41 14 40 Z" fill="#B8935F" />
+      <Path d="M52 34 C50 44 44 50 40 53" stroke="#A9824F" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+}
 
 /** A fig: purple teardrop body, green stem and leaf. */
 export function FigIcon({ size = 32 }: { size?: number }) {
