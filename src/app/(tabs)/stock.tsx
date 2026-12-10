@@ -11,16 +11,21 @@ import { productById, type Product } from '../../data/products';
 import { bestMarketFor } from '../../services/prices';
 import { formatQty, trimNumber } from '../../services/format';
 import { colors, font, radius, shadow, spacing } from '../../theme';
+import { COMMUNITY_PRICES } from '../../config';
+import { cropKeyOf } from '../../services/community';
 import { ProductIcon } from '../../components/ProductIcon';
 
 type Sheet = { mode: 'add' | 'sale'; product: Product } | null;
 
 export default function Stock() {
-  const { t, lang, profile, prices, location, settings, addStock, recordSale } = useApp();
+  const { t, lang, profile, prices, community, location, settings, addStock, recordSale } = useApp();
   const [sheet, setSheet] = useState<Sheet>(null);
   const toast = useToast();
 
-  const nearestPrice = (id: string) => bestMarketFor(prices, id, location, settings.maxDistanceKm)?.nearest.price ?? productById(id)?.basePrice ?? 0;
+  const nearestPrice = (id: string) =>
+    COMMUNITY_PRICES
+      ? community?.prices.find((p) => p.crop === cropKeyOf(id) && p.unit === productById(id)?.unit && p.status === 'ok')?.median ?? 0
+      : bestMarketFor(prices, id, location, settings.maxDistanceKm)?.nearest.price ?? productById(id)?.basePrice ?? 0;
 
   const items = [...profile.stock].sort((a, b) => Number(b.qty <= b.threshold) - Number(a.qty <= a.threshold));
   const totalKg = profile.stock.filter((s) => productById(s.productId)?.unit === 'kg').reduce((s, i) => s + i.qty, 0);

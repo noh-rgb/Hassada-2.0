@@ -12,12 +12,15 @@ export default function Login() {
   const [phone, setPhone] = useState('');
   const [pw, setPw] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const submit = () => {
+  const submit = async () => {
     const p = normalizePhone(phone);
     if (p.length !== 8) return setError(t('errPhone'));
     if (!pw) return setError(t('errRequired'));
-    const err = login(p, pw);
+    setBusy(true);
+    const err = await login(p, pw);
+    setBusy(false);
     if (err) return setError(t(err));
     router.replace('/');
   };
@@ -27,7 +30,7 @@ export default function Login() {
       title={t('login')}
       footer={
         <>
-          <Button title={t('login')} icon="log-in-outline" onPress={submit} />
+          <Button title={t('login')} icon="log-in-outline" onPress={submit} loading={busy} />
           <Pressable onPress={() => router.replace('/register')} style={{ padding: spacing.md }} accessibilityRole="link">
             <Txt center variant="label" color={colors.primary}>
               {t('noAccount')}

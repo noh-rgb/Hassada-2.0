@@ -10,6 +10,12 @@ export const API_BASE_URL: string | undefined = process.env.EXPO_PUBLIC_API_URL 
 
 export const USE_DEMO_DATA = !API_BASE_URL;
 
+/**
+ * Participatory prices: with a server, prices come only from farmers' declarations
+ * (median of the day). Without one (Expo Go demo, web demo) the labelled demo prices are shown.
+ */
+export const COMMUNITY_PRICES = !!API_BASE_URL;
+
 /** A price change of at least this many percent is treated as "important". */
 export const BIG_CHANGE_PCT = 8;
 

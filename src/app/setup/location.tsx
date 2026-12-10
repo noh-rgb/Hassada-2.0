@@ -9,6 +9,7 @@ import { useApp } from '../../store/AppContext';
 import { REGIONS } from '../../data/regions';
 import { colors, font, radius, spacing } from '../../theme';
 import type { FarmLocation } from '../../store/types';
+import { distanceKm } from '../../services/geo';
 
 export default function SetupLocation() {
   const { t, lang, settings, updateSettings, isRTL } = useApp();
@@ -34,7 +35,10 @@ export default function SetupLocation() {
       } catch {
         // Reverse geocoding needs internet; coordinates are enough.
       }
-      setLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude, label });
+      // Governorate = the closest region centre (used for local price estimates).
+      const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      const region = REGIONS.reduce((a, b) => (distanceKm(here, b) < distanceKm(here, a) ? b : a));
+      setLoc({ ...here, label, regionId: region.id });
     } catch {
       setDenied(true);
     } finally {
@@ -82,7 +86,7 @@ export default function SetupLocation() {
           return (
             <Pressable
               key={r.id}
-              onPress={() => setLoc({ lat: r.lat, lng: r.lng, label: r.name[lang] })}
+              onPress={() => setLoc({ lat: r.lat, lng: r.lng, label: r.name[lang], regionId: r.id })}
               style={[styles.region, on && { backgroundColor: colors.primary, borderColor: colors.primary }]}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}

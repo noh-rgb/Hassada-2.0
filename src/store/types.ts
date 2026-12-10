@@ -34,6 +34,8 @@ export interface FarmLocation {
   lat: number;
   lng: number;
   label: string;
+  /** Governorate (region id from data/regions), used for local price estimates. */
+  regionId?: string;
 }
 
 export interface Settings {
@@ -90,6 +92,8 @@ export interface Profile {
 export interface AppData {
   lang: Lang | null;
   accounts: Record<string, User>;
+  /** Server session tokens per account (participatory prices). */
+  tokens?: Record<string, string>;
   session: string | null;
   profiles: Record<string, Profile>;
 }

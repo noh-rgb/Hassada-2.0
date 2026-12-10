@@ -76,6 +76,24 @@ docs/BLUETOOTH.md            Bluetooth protocol, build and test guide
 firmware/hassada_cart/       ESP32 + HX711 firmware for the weighing cart
 ```
 
+## Participatory prices (with the HASSADA server)
+
+When the app is built with `EXPO_PUBLIC_API_URL` (for example `http://192.168.1.20:3000/api`, the computer running
+`hassada-backend`), prices come **only** from farmers' declarations:
+
+- **Prices tab:** each product shows the day's median, the Q1–Q3 range, the number of declarations and the last update,
+  with search, category filter and *All Tunisia / My governorate*. A clear note says these are estimates, not official prices.
+  With no or too few declarations it says so; no price is ever invented.
+- **Declare my price** (`/declare`): pick a product (or add one: search first, then name, category, unit), choose the unit,
+  type the price, save. One declaration per product per day: products already declared are locked, and the server refuses a second one.
+- **Product detail** (`/community/<product>`): today's median, Q1, Q3, lowest–highest, unusual prices, and a 30-day chart
+  (bar = Q1 to Q3, dot = median) with declarations per day.
+- Sign-up and login then use the server accounts (passwords: 8 characters with letters and numbers).
+  The local "forgot password" demo code does not change a server password yet.
+
+Without `EXPO_PUBLIC_API_URL` (Expo Go, the web demo), the app shows its labelled demo market prices as before.
+Server rules, statistics and endpoints: see the `hassada-backend` README.
+
 ## Going to production
 
 1. **Price API:** copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`. The app then calls `GET {API}/prices`, which must return a `PriceSnapshot` (see `src/services/prices.ts`):

@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { isRTLLang, makeT, type Lang, type TFunction } from '../i18n';
-import { DEFAULT_LOCATION, DEFAULT_MAX_DISTANCE_KM } from '../config';
+import { COMMUNITY_PRICES, DEFAULT_LOCATION, DEFAULT_MAX_DISTANCE_KM } from '../config';
+import { api, ApiError, governorateKey, setApiToken } from '../services/api';
+import { fetchCommunityPrices, type CommunityList } from '../services/community';
 import { allProducts, makeCustomProduct, productById, setCustomProducts, type Product, type Unit } from '../data/products';
 import { loadJSON, saveJSON, simpleHash } from '../services/storage';
 import { getPrices, type PriceSnapshot } from '../services/prices';
@@ -46,7 +48,7 @@ const emptyProfile = (): Profile => ({
 
 const initialData: AppData = { lang: null, accounts: {}, session: null, profiles: {} };
 
-type AuthError = 'errExists' | 'errLogin' | 'errNoAccount' | null;
+type AuthError = 'errExists' | 'errLogin' | 'errNoAccount' | 'errServer' | 'errPasswordRule' | null;
 
 interface AppContextValue {
   ready: boolean;
@@ -62,8 +64,8 @@ interface AppContextValue {
   settings: Settings;
   location: FarmLocation;
 
-  register: (name: string, phone: string, password: string) => AuthError;
-  login: (phone: string, password: string) => AuthError;
+  register: (name: string, phone: string, password: string) => Promise<AuthError>;
+  login: (phone: string, password: string) => Promise<AuthError>;
   accountExists: (phone: string) => boolean;
   resetPassword: (phone: string, password: string) => AuthError;
   logout: () => void;
@@ -76,6 +78,11 @@ interface AppContextValue {
   setAlertPref: (cat: AlertCategory, on: boolean) => void;
 
   prices: PriceSnapshot | null;
+  /** Participatory prices of the day (server mode only). */
+  community: CommunityList | null;
+  communityFromCache: boolean;
+  /** True when this account is signed in to the HASSADA server. */
+  serverSignedIn: boolean;
   pricesFromCache: boolean;
   refreshing: boolean;
   refreshPrices: () => Promise<void>;
@@ -103,6 +110,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [prices, setPrices] = useState<PriceSnapshot | null>(null);
   const [pricesFromCache, setPricesFromCache] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [community, setCommunity] = useState<CommunityList | null>(null);
+  const [communityFromCache, setCommunityFromCache] = useState(false);
   const dataRef = useRef(data);
   dataRef.current = data;
 
@@ -132,6 +141,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const user = data.session ? data.accounts[data.session] ?? null : null;
   const profile = (data.session && data.profiles[data.session]) || emptyProfile();
   const settings = profile.settings;
+  // The signed-in account's server token, for every API call.
+  const serverToken = data.session ? data.tokens?.[data.session] ?? null : null;
+  setApiToken(serverToken);
   // Make the farmer's own products known to productById() before any screen renders.
   setCustomProducts(settings.customProducts);
   const location = settings.location ?? DEFAULT_LOCATION;
@@ -161,6 +173,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshPrices = useCallback(async () => {
     setRefreshing(true);
     try {
+      if (COMMUNITY_PRICES) {
+        // Prices come only from farmers' declarations: no demo prices are generated.
+        try {
+          const res = await fetchCommunityPrices();
+          setCommunity(res.data);
+          setCommunityFromCache(res.fromCache);
+        } catch {
+          setCommunityFromCache(true);
+        }
+        setPrices(null);
+        return;
+      }
       const res = await getPrices(online);
       setPrices(res.snapshot);
       setPricesFromCache(res.fromCache);
@@ -213,25 +237,74 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [pushAlerts]);
 
-  // ---- Auth (local demo accounts; replace with your backend) ----
-  const register = useCallback((name: string, phone: string, password: string): AuthError => {
-    if (dataRef.current.accounts[phone]) return 'errExists';
-    const newUser: User = { name: name.trim(), phone, passwordHash: simpleHash(password) };
-    setData((d) => ({
-      ...d,
-      accounts: { ...d.accounts, [phone]: newUser },
-      profiles: { ...d.profiles, [phone]: emptyProfile() },
-      session: phone,
-    }));
-    return null;
+  // ---- Auth ----
+  // Local accounts on the phone, plus (when a server is configured) a server account so that
+  // price declarations are tied to the signed-in farmer.
+  const saveLocalSession = useCallback((name: string, phone: string, password: string, token?: string) => {
+    setData((d) => {
+      const prev = d.accounts[phone];
+      const user: User = { ...(prev ?? {}), name: prev?.name ?? name.trim(), phone, passwordHash: simpleHash(password) };
+      return {
+        ...d,
+        accounts: { ...d.accounts, [phone]: user },
+        profiles: { ...d.profiles, [phone]: d.profiles[phone] ?? emptyProfile() },
+        tokens: token ? { ...(d.tokens ?? {}), [phone]: token } : d.tokens,
+        session: phone,
+      };
+    });
   }, []);
 
-  const login = useCallback((phone: string, password: string): AuthError => {
-    const acc = dataRef.current.accounts[phone];
-    if (!acc || acc.passwordHash !== simpleHash(password)) return 'errLogin';
-    setData((d) => ({ ...d, session: phone, profiles: { ...d.profiles, [phone]: d.profiles[phone] ?? emptyProfile() } }));
-    return null;
-  }, []);
+  const serverError = (e: unknown, conflict: AuthError): AuthError => {
+    if (e instanceof ApiError) {
+      if (e.status === 409) return conflict;
+      if (e.status === 401) return 'errLogin';
+      if (e.status === 400 && JSON.stringify(e.details ?? '').includes('password')) return 'errPasswordRule';
+    }
+    return 'errServer';
+  };
+
+  const register = useCallback(
+    async (name: string, phone: string, password: string): Promise<AuthError> => {
+      if (COMMUNITY_PRICES) {
+        try {
+          const res = await api<{ token: string }>('/auth/register', {
+            method: 'POST',
+            body: { name: name.trim(), phone: `+216${phone}`, password, role: 'worker', accept_terms: true, language: lang === 'ar' ? 'ar-TN' : lang },
+          });
+          saveLocalSession(name, phone, password, res.token);
+          return null;
+        } catch (e) {
+          return serverError(e, 'errExists');
+        }
+      }
+      if (dataRef.current.accounts[phone]) return 'errExists';
+      saveLocalSession(name, phone, password);
+      return null;
+    },
+    [lang, saveLocalSession],
+  );
+
+  const login = useCallback(
+    async (phone: string, password: string): Promise<AuthError> => {
+      if (COMMUNITY_PRICES) {
+        try {
+          const res = await api<{ token: string; user: { name: string } }>('/auth/login', {
+            method: 'POST',
+            body: { phone: `+216${phone}`, password },
+          });
+          saveLocalSession(res.user?.name ?? '', phone, password, res.token);
+          return null;
+        } catch (e) {
+          return serverError(e, 'errLogin');
+        }
+      }
+      const acc = dataRef.current.accounts[phone];
+      if (!acc || acc.passwordHash !== simpleHash(password)) return 'errLogin';
+      setData((d) => ({ ...d, session: phone, profiles: { ...d.profiles, [phone]: d.profiles[phone] ?? emptyProfile() } }));
+      return null;
+    },
+    [saveLocalSession],
+  );
 
   const accountExists = useCallback((phone: string) => !!dataRef.current.accounts[phone], []);
 
@@ -244,7 +317,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     getCart().disconnect();
-    setData((d) => ({ ...d, session: null }));
+    setData((d) => {
+      const tokens = { ...(d.tokens ?? {}) };
+      if (d.session) delete tokens[d.session];
+      return { ...d, session: null, tokens };
+    });
+    setCommunity(null);
   }, []);
 
   const updateUser = useCallback((patch: Partial<Pick<User, 'name' | 'photoUri'>>) => {
@@ -255,7 +333,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateSettings = useCallback(
-    (patch: Partial<Settings>) => updateProfile((p) => ({ ...p, settings: { ...p.settings, ...patch } })),
+    (patch: Partial<Settings>) => {
+      updateProfile((p) => ({ ...p, settings: { ...p.settings, ...patch } }));
+      // Keep the server profile's governorate in step (used for local price estimates).
+      const region = patch.location?.regionId;
+      if (COMMUNITY_PRICES && region) {
+        api('/me', { method: 'PATCH', body: { governorate: governorateKey(region) } }).catch(() => undefined);
+      }
+    },
     [updateProfile],
   );
 
@@ -415,6 +500,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     addCustomProduct,
     setAlertPref,
     prices,
+    community,
+    communityFromCache,
+    serverSignedIn: !!serverToken,
     pricesFromCache,
     refreshing,
     refreshPrices,

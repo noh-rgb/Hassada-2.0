@@ -11,13 +11,19 @@ import { PRODUCTS, productById } from '../../data/products';
 import { bestMarketFor, nearbyMarkets, quotesForMarket, quotesForProduct } from '../../services/prices';
 import { formatPricePerUnit, formatWhen } from '../../services/format';
 import { roundKm } from '../../services/geo';
-import { USE_DEMO_DATA } from '../../config';
+import { COMMUNITY_PRICES, USE_DEMO_DATA } from '../../config';
+import { CommunityPrices } from '../../components/CommunityPrices';
 import { colors, font, radius, spacing } from '../../theme';
 import { ProductIcon } from '../../components/ProductIcon';
 
 type Mode = 'product' | 'market';
 
+/** Prices tab: farmers' declared prices when a server is configured, otherwise the labelled demo prices. */
 export default function Prices() {
+  return COMMUNITY_PRICES ? <CommunityPrices /> : <MarketPrices />;
+}
+
+function MarketPrices() {
   const { t, lang, prices, settings, location, refreshing, refreshPrices, toggleFavorite } = useApp();
   const params = useLocalSearchParams<{ product?: string }>();
   const [mode, setMode] = useState<Mode>('product');

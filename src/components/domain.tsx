@@ -88,6 +88,7 @@ export function ProductGrid({
   multi = true,
   disabledIds = [],
   onAdd,
+  onAddPress,
 }: {
   selected: string[];
   onToggle: (id: string) => void;
@@ -96,6 +97,8 @@ export function ProductGrid({
   disabledIds?: string[];
   /** Shows a "+ Other" tile; called with the new product after the farmer adds one. */
   onAdd?: (product: Product) => void;
+  /** Shows a "+ Other" tile that opens the caller's own form instead. */
+  onAddPress?: () => void;
 }) {
   const { lang, isRTL, t } = useApp();
   const [adding, setAdding] = useState(false);
@@ -132,9 +135,9 @@ export function ProductGrid({
           </Pressable>
         );
       })}
-      {onAdd ? (
+      {onAdd || onAddPress ? (
         <Pressable
-          onPress={() => setAdding(true)}
+          onPress={() => (onAddPress ? onAddPress() : setAdding(true))}
           accessibilityRole="button"
           accessibilityLabel={t('newProductTitle')}
           style={({ pressed }) => [styles.tile, styles.addTile, pressed && { opacity: 0.8 }]}

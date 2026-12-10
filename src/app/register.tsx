@@ -7,6 +7,7 @@ import { useApp } from '../store/AppContext';
 import { colors, spacing } from '../theme';
 import type { TranslationKey } from '../i18n';
 import { normalizePhone } from '../services/format';
+import { COMMUNITY_PRICES } from '../config';
 
 export default function Register() {
   const { t, register } = useApp();
@@ -14,20 +15,25 @@ export default function Register() {
   const [phone, setPhone] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'phone' | 'pw' | 'pw2', TranslationKey>>>({});
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'phone' | 'pw' | 'pw2' | 'server', TranslationKey>>>({});
 
-  const submit = () => {
+  const submit = async () => {
     const e: typeof errors = {};
     const p = normalizePhone(phone);
     if (!name.trim()) e.name = 'errRequired';
     if (p.length !== 8) e.phone = 'errPhone';
-    if (pw.length < 4) e.pw = 'errPasswordShort';
+    if (COMMUNITY_PRICES ? pw.length < 8 || !/\d/.test(pw) || !/[^\d\s]/.test(pw) : pw.length < 4) {
+      e.pw = COMMUNITY_PRICES ? 'errPasswordRule' : 'errPasswordShort';
+    }
     if (pw !== pw2) e.pw2 = 'errPasswordMatch';
     setErrors(e);
     if (Object.keys(e).length) return;
-    const err = register(name, p, pw);
+    setBusy(true);
+    const err = await register(name, p, pw);
+    setBusy(false);
     if (err) {
-      setErrors({ phone: err });
+      setErrors(err === 'errExists' ? { phone: err } : err === 'errPasswordRule' ? { pw: err } : { server: err });
       return;
     }
     router.replace('/setup/location');
@@ -39,7 +45,7 @@ export default function Register() {
       subtitle={t('welcomeText')}
       footer={
         <>
-          <Button title={t('createAccount')} icon="checkmark" onPress={submit} />
+          <Button title={t('createAccount')} icon="checkmark" onPress={submit} loading={busy} />
           <Pressable onPress={() => router.replace('/login')} style={{ padding: spacing.md }} accessibilityRole="link">
             <Txt center variant="label" color={colors.primary}>
               {t('haveAccount')}
@@ -58,7 +64,20 @@ export default function Register() {
         hint={t('phoneHint')}
         error={errors.phone && t(errors.phone)}
       />
-      <Field label={t('password')} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" error={errors.pw && t(errors.pw)} />
+      {errors.server ? (
+        <Txt variant="label" color={colors.down} style={{ marginBottom: spacing.md }}>
+          {t(errors.server)}
+        </Txt>
+      ) : null}
+      <Field
+        label={t('password')}
+        value={pw}
+        onChangeText={setPw}
+        secureTextEntry
+        autoComplete="new-password"
+        hint={COMMUNITY_PRICES ? t('errPasswordRule') : undefined}
+        error={errors.pw && t(errors.pw)}
+      />
       <Field label={t('confirmPassword')} value={pw2} onChangeText={setPw2} secureTextEntry error={errors.pw2 && t(errors.pw2)} />
     </AuthShell>
   );
